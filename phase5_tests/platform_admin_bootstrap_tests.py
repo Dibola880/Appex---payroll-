@@ -11,6 +11,7 @@ import importlib.util
 import os
 import tempfile
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 from werkzeug.security import check_password_hash
@@ -26,6 +27,8 @@ ENV_KEYS = (
     "APP_ENV",
     "APPEX_SKIP_STARTUP_SCHEMA_UPDATES",
     "APPEX_ALLOW_STARTUP_SCHEMA_UPDATES",
+    "GITHUB_ACTIONS",
+    "APPEX_PLATFORM_BOOTSTRAP_PASSWORD",
 )
 OLD_ENV = {key: os.environ.get(key) for key in ENV_KEYS}
 
@@ -69,6 +72,56 @@ try:
         from app.roles import PLATFORM_SUPER_ADMIN
 
         bootstrap = load_bootstrap_module()
+
+        # Exercise secret handling without invoking the bootstrap or database.
+        os.environ["GITHUB_ACTIONS"] = "true"
+        os.environ["APPEX_PLATFORM_BOOTSTRAP_PASSWORD"] = (
+            "TestOnly-GitHub-Secret-2026!"
+        )
+        supplied = bootstrap.obtain_bootstrap_password()
+        secret_cleared = "APPEX_PLATFORM_BOOTSTRAP_PASSWORD" not in os.environ
+        record(
+            "Actions password secret is consumed and cleared",
+            supplied == "TestOnly-GitHub-Secret-2026!" and secret_cleared,
+        )
+
+        try:
+            bootstrap.obtain_bootstrap_password()
+            missing_secret_refused = False
+        except bootstrap.BootstrapRefused:
+            missing_secret_refused = True
+        record(
+            "Missing Actions password secret is refused",
+            missing_secret_refused,
+        )
+
+        os.environ["GITHUB_ACTIONS"] = "false"
+        record(
+            "Approved administrator email is canonical lowercase",
+            bootstrap.EXPECTED_EMAIL == "bonganebeez@yahoo.com",
+        )
+
+        # Host validation is tested without opening a database connection.
+        approved_engine = SimpleNamespace(
+            url=SimpleNamespace(host=bootstrap.EXPECTED_DATABASE_HOST)
+        )
+        rejected_engine = SimpleNamespace(
+            url=SimpleNamespace(host="unexpected.example.invalid")
+        )
+        try:
+            bootstrap.validate_postgres_host(approved_engine)
+            approved_host = True
+        except bootstrap.BootstrapRefused:
+            approved_host = False
+        record("Approved Preview PostgreSQL host is accepted", approved_host)
+
+        try:
+            bootstrap.validate_postgres_host(rejected_engine)
+            rejected_host = False
+        except bootstrap.BootstrapRefused:
+            rejected_host = True
+        record("Unapproved PostgreSQL host is refused", rejected_host)
+
         app = create_app()
         app.config["TESTING"] = True
 

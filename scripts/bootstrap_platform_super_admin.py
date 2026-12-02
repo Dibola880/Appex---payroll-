@@ -13,7 +13,8 @@ import sys
 
 
 EXPECTED_DATABASE = "appex_payroll_preview"
-EXPECTED_EMAIL = "Bonganebeez@yahoo.com"
+EXPECTED_DATABASE_HOST = "dpg-dbkakc6tlv9c73fbe7rg-a.oregon-postgres.render.com"
+EXPECTED_EMAIL = "bonganebeez@yahoo.com"
 INTERNAL_COMPANY_NAME = "Appex Platform Operations"
 ADMIN_NAME = "Appex Platform Administrator"
 MIN_PASSWORD_LENGTH = 14
@@ -21,6 +22,14 @@ MIN_PASSWORD_LENGTH = 14
 
 class BootstrapRefused(RuntimeError):
     pass
+
+
+def validate_postgres_host(engine):
+    """Refuse PostgreSQL servers outside the approved Preview host."""
+    if engine.url.host != EXPECTED_DATABASE_HOST:
+        raise BootstrapRefused(
+            "The PostgreSQL host is not on the approved Preview allowlist."
+        )
 
 
 def bootstrap_platform_admin(
@@ -61,6 +70,7 @@ def bootstrap_platform_admin(
         dialect = engine.dialect.name
 
         if dialect == "postgresql":
+            validate_postgres_host(engine)
             actual_database = db.session.execute(
                 text("SELECT current_database()")
             ).scalar_one()
@@ -150,6 +160,23 @@ def bootstrap_platform_admin(
             raise
 
 
+
+def obtain_bootstrap_password():
+    """Read an Actions secret or prompt locally without logging the password."""
+    if os.getenv("GITHUB_ACTIONS", "").strip().lower() == "true":
+        password = os.environ.pop("APPEX_PLATFORM_BOOTSTRAP_PASSWORD", None)
+        if not password:
+            raise BootstrapRefused(
+                "The GitHub Actions bootstrap password secret is missing."
+            )
+        return password
+
+    password = getpass.getpass("Initial administrator password: ")
+    confirmation = getpass.getpass("Confirm initial administrator password: ")
+    if password != confirmation:
+        raise BootstrapRefused("The passwords do not match.")
+    return password
+
 def main():
     parser = argparse.ArgumentParser(
         description="Restricted Appex Platform Super Admin bootstrap."
@@ -197,11 +224,7 @@ def main():
     if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite"):
         raise BootstrapRefused("SQLite is not permitted for real bootstrap execution.")
 
-    password = getpass.getpass("Initial administrator password: ")
-    confirmation = getpass.getpass("Confirm initial administrator password: ")
-
-    if password != confirmation:
-        raise BootstrapRefused("The passwords do not match.")
+    password = obtain_bootstrap_password()
 
     result = bootstrap_platform_admin(
         app,
@@ -226,8 +249,7 @@ if __name__ == "__main__":
         sys.exit(2)
     except Exception:
         print(
-            "BOOTSTRAP FAILED. The transaction was rolled back. "
-            "Inspect the operator-side error logs.",
+            "BOOTSTRAP FAILED. The outcome must be verified before retrying.",
             file=sys.stderr,
         )
         sys.exit(1)
