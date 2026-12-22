@@ -87,6 +87,7 @@ try:
         employee_a = make(
             Employee,
             company_id=company_a.id,
+            employee_number="ISO-COMPANY-A-001",
             first_name="Company A",
             last_name="Employee",
             monthly_salary=10000,
@@ -96,6 +97,7 @@ try:
         employee_b = make(
             Employee,
             company_id=company_b.id,
+            employee_number="ISO-COMPANY-B-001",
             first_name="Company B",
             last_name="Foreign Employee",
             monthly_salary=10000,

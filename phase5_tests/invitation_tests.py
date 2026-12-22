@@ -49,6 +49,7 @@ try:
 
         employee = Employee(
             company_id=company.id,
+            employee_number="INV-001",
             first_name="Taylor",
             last_name="Employee",
             email="taylor.employee@example.test",
@@ -158,6 +159,7 @@ try:
         print("\nTEST 4: Password confirmation mismatch")
         mismatch_employee = Employee(
             company_id=company.id,
+            employee_number="INV-002",
             first_name="Mismatch",
             last_name="Employee",
             status="Active",
@@ -189,6 +191,7 @@ try:
         print("\nTEST 5: Duplicate email")
         duplicate_employee = Employee(
             company_id=company.id,
+            employee_number="INV-003",
             first_name="Duplicate",
             last_name="Employee",
             status="Active",
@@ -224,6 +227,7 @@ try:
         print("\nTEST 6: Expired invitation")
         expired_employee = Employee(
             company_id=company.id,
+            employee_number="INV-004",
             first_name="Expired",
             last_name="Employee",
             status="Active",
@@ -258,6 +262,7 @@ try:
         print("\nTEST 7: Previously used invitation")
         used_employee = Employee(
             company_id=company.id,
+            employee_number="INV-005",
             first_name="Used",
             last_name="Employee",
             status="Active",
@@ -311,6 +316,7 @@ try:
         print("\nTEST 9: Short password")
         short_employee = Employee(
             company_id=company.id,
+            employee_number="INV-006",
             first_name="Short",
             last_name="Password",
             status="Active",
@@ -341,6 +347,7 @@ try:
         print("\nTEST 10: Missing full name")
         missing_name_employee = Employee(
             company_id=company.id,
+            employee_number="INV-007",
             first_name="Missing",
             last_name="Name",
             status="Active",
@@ -371,6 +378,7 @@ try:
         print("\nTEST 11: Employee already linked to an account")
         linked_employee = Employee(
             company_id=company.id,
+            employee_number="INV-008",
             first_name="Already",
             last_name="Linked",
             status="Active",

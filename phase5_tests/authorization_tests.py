@@ -210,12 +210,20 @@ try:
             "company_admin",
         )
 
-        # Platform administrators do not enter company dashboards.
-        check_status(
-            "Platform super admin is denied company dashboard",
+        # Platform administrators are redirected to their own dashboard.
+        response = check_status(
+            "Platform super admin is redirected from company dashboard",
             "/",
-            403,
+            302,
             "platform_super_admin",
+        )
+        with app.test_request_context():
+            expected_platform = url_for("main.platform_dashboard")
+        actual_platform = urlparse(response.location or "").path
+        record(
+            "Platform super admin home redirect destination is preserved",
+            actual_platform == expected_platform,
+            f"expected {expected_platform}, received {actual_platform}",
         )
 
         # Employee dashboard redirection remains unchanged.

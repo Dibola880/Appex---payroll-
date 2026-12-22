@@ -87,6 +87,7 @@ try:
 
         employee = Employee(
             company_id=company.id,
+            employee_number="P71-SEC-001",
             first_name="Security",
             last_name="Test Employee",
             email="p71-employee@example.test",
